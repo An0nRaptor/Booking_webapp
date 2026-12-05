@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Link2, Star, Trash2 } from "lucide-react";
 import { api } from "../api.js";
-import { compressImage } from "../lib.js";
+import { compressImage, thumb } from "../lib.js";
 import { ErrorBox, Spinner } from "./ui.jsx";
 
 // The first photo is the cover shown on cards.
@@ -33,8 +33,11 @@ export default function PhotosUploader({ photos, onChange }) {
             Array.from(files).map(async file => {
                 setBusy(b => b + 1);
                 try {
+                    // Full photo plus a card-size copy, both resized in the browser.
+                    const [full, small] = await Promise.all([compressImage(file), compressImage(file, 640, 0.78)]);
                     const form = new FormData();
-                    form.append("photos", await compressImage(file));
+                    form.append("photos", full);
+                    if (small !== file) form.append("thumbs", small);
                     const urls = await api("/upload", { method: "POST", form });
                     onChange(prev => [...prev, ...urls]);
                 } catch (err) {
@@ -62,7 +65,7 @@ export default function PhotosUploader({ photos, onChange }) {
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {photos.map((url, i) => (
                     <div key={url} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
-                        <img src={url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                        <img src={thumb(url)} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
                         {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold shadow">Cover</span>}
                         <div className="absolute bottom-2 right-2 flex gap-1.5">
                             {i > 0 && (

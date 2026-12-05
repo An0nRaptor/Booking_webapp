@@ -21,13 +21,19 @@ function Lightbox({ photos, start, title, onClose }) {
         };
     }, [go, onClose]);
 
+    // Warm the next photo so arrowing through feels instant.
+    useEffect(() => {
+        const next = new Image();
+        next.src = photos[(i + 1) % photos.length];
+    }, [i, photos]);
+
     const nav = "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/25";
 
     return (
         <div className="fixed inset-0 z-[100] flex flex-col bg-black/95" role="dialog" aria-modal="true" aria-label={`Photos of ${title}`}>
             <div className="flex items-center justify-between p-4 text-white">
                 <span className="text-sm font-medium">{i + 1} / {photos.length}</span>
-                <button onClick={onClose} className="rounded-full p-2 hover:bg-white/15" aria-label="Close photos">
+                <button onClick={onClose} className="rounded-full p-2 hover:bg-white/15" aria-label="Close photos" autoFocus>
                     <X className="h-6 w-6" />
                 </button>
             </div>
@@ -48,9 +54,10 @@ export default function Gallery({ photos = [], title }) {
     const [open, setOpen] = useState(null);
     // The mosaic fits 3 (big + 2 tall) or 5 (big + 4 small) tiles evenly.
     const shown = photos.slice(0, photos.length >= 5 ? 5 : 3);
-    const tile = i => (
+    // The big tile loads the full photo first; the small ones use thumbnails.
+    const tile = (i, big) => (
         <button key={photos[i]} onClick={() => setOpen(i)} className="group relative h-full w-full overflow-hidden" aria-label={`Open photo ${i + 1}`}>
-            <PlacePhoto src={photos[i]} alt={`${title}, photo ${i + 1}`} className="h-full w-full transition duration-300 group-hover:brightness-90" />
+            <PlacePhoto src={photos[i]} alt={`${title}, photo ${i + 1}`} thumb={!big} priority={big} className="h-full w-full transition duration-300 group-hover:brightness-90" />
         </button>
     );
 
@@ -61,12 +68,12 @@ export default function Gallery({ photos = [], title }) {
     return (
         <div className="relative">
             {photos.length < 3 ? (
-                <div className="aspect-[2/1] overflow-hidden rounded-2xl">{tile(0)}</div>
+                <div className="aspect-[2/1] overflow-hidden rounded-2xl">{tile(0, true)}</div>
             ) : (
-                <div className="grid aspect-[2/1] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
-                    <div className="col-span-4 row-span-2 sm:col-span-2">{tile(0)}</div>
+                <div className="grid aspect-[4/3] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl sm:aspect-[2/1]">
+                    <div className="col-span-4 row-span-2 sm:col-span-2">{tile(0, true)}</div>
                     {shown.slice(1).map((_, k) => (
-                        <div key={k} className={`hidden sm:block ${shown.length === 3 ? "row-span-2 col-span-1" : ""}`}>{tile(k + 1)}</div>
+                        <div key={k} className={`hidden sm:block ${shown.length === 3 ? "col-span-1 row-span-2" : ""}`}>{tile(k + 1, false)}</div>
                     ))}
                 </div>
             )}

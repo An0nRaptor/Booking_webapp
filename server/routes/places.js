@@ -5,7 +5,7 @@ import Review from "../models/Review.js";
 import Message from "../models/Message.js";
 import Wishlist from "../models/Wishlist.js";
 import { HttpError, assertId, escapeRegex, requireAuth, route, sameId } from "../lib.js";
-import { DAY, dayKey, nightlyRates, utcDay } from "../pricing.js";
+import { DAY, dayKey, nightlyRates, quote, utcDay } from "../pricing.js";
 
 const router = Router();
 
@@ -63,7 +63,8 @@ router.get("/places", route(async (req, res) => {
     // Only places free for every night of the stay.
     const checkIn = utcDay(req.query.checkIn);
     const checkOut = utcDay(req.query.checkOut);
-    if (checkIn && checkOut && checkOut > checkIn) {
+    const withDates = Boolean(checkIn && checkOut && checkOut > checkIn && (checkOut - checkIn) / DAY <= 60);
+    if (withDates) {
         const busy = await Booking.distinct("place", { checkIn: { $lt: checkOut }, checkOut: { $gt: checkIn } });
         if (busy.length) filter._id = { $nin: busy };
         filter.calendar = { $not: { $elemMatch: { blocked: true, date: { $gte: checkIn, $lt: checkOut } } } };
@@ -71,8 +72,11 @@ router.get("/places", route(async (req, res) => {
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const sort = SORTS[req.query.sort] || SORTS.recommended;
+    // With dates, each card shows the real total for the stay, so the
+    // nightly calendar and fees come along (and are dropped from the reply).
+    const fields = withDates ? `${CARD_FIELDS} cleaningFee calendar` : CARD_FIELDS;
     const [items, total] = await Promise.all([
-        Place.find(filter, CARD_FIELDS)
+        Place.find(filter, fields)
             .slice("photos", 5)
             .sort(sort)
             .skip((page - 1) * PAGE_SIZE)
@@ -80,6 +84,14 @@ router.get("/places", route(async (req, res) => {
             .lean(),
         Place.countDocuments(filter)
     ]);
+    if (withDates) {
+        for (const p of items) {
+            const q = quote(p, checkIn, checkOut);
+            p.stay = { nights: q.nights.length, total: q.total };
+            delete p.calendar;
+            delete p.cleaningFee;
+        }
+    }
     res.json({ items, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), pageSize: PAGE_SIZE });
 }));
 

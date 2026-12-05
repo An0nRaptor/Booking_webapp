@@ -23,8 +23,9 @@ import { bookingDoc, cleanupDemos, ensureGuests, reviewDoc } from "./demo.js";
 
 const HOST = { name: "TravelNest Stays", email: "host@travelnest.dev", password: process.env.SEED_HOST_PASSWORD || randomBytes(18).toString("base64url") };
 const UA = { "User-Agent": "TravelNestSeed/1.1 (portfolio demo app)" };
-const FULL_WIDTH = 1600;
-const THUMB_WIDTH = 640;
+// Wikimedia only serves its standard thumbnail widths (e.g. 500, 960, 1280).
+const FULL_WIDTH = 1280;
+const THUMB_WIDTH = 500;
 
 const usvi = n => `File:USVI IMG ${n}`;
 const cabin = n => `File:Interior view - Swedish Log Cabin - Zilker Botanical Garden - Austin, Texas - DSC0${n}.jpg`;
@@ -341,7 +342,7 @@ function put(buffer, contentType, metadata) {
 async function storePhoto(url) {
     const full = await download(url);
     let thumb;
-    const thumbUrl = url.replace(`/${FULL_WIDTH}px-`, `/${THUMB_WIDTH}px-`);
+    const thumbUrl = url.replace(/\/\d+px-/, `/${THUMB_WIDTH}px-`);
     if (thumbUrl !== url) {
         const small = await download(thumbUrl).catch(() => null);
         if (small) thumb = await put(small.buffer, small.type, {});

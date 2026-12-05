@@ -32,6 +32,8 @@ export function AuthProvider({ children }) {
             login: (email, password) => api("/login", { method: "POST", body: { email, password } }).then(finish),
             register: (name, email, password) =>
                 api("/register", { method: "POST", body: { name, email, password } }).then(finish),
+            // A private sandbox account with trips, listings and messages.
+            demo: () => api("/demo", { method: "POST" }).then(finish),
             logout: () => {
                 tokenStore.set(null);
                 setUser(null);

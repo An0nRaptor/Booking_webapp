@@ -4,13 +4,9 @@ import { Sparkles } from "lucide-react";
 import { useAuth } from "../auth.jsx";
 import { ErrorBox, Spinner } from "../components/ui.jsx";
 
-// Public demo guest created by `npm run seed`, so visitors can try booking
-// without signing up.
-const DEMO = { email: "demo@travelnest.dev", password: "demo1234" };
-
 export default function AuthPage({ mode }) {
     const isLogin = mode === "login";
-    const { user, login, register } = useAuth();
+    const { user, login, register, demo } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const from = location.state?.from || "/";
@@ -74,9 +70,12 @@ export default function AuthPage({ mode }) {
                             <div className="flex items-center gap-3 text-xs text-slate-400">
                                 <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
                             </div>
-                            <button type="button" disabled={busy} onClick={() => run(() => login(DEMO.email, DEMO.password))} className="btn-secondary w-full">
-                                <Sparkles className="h-4 w-4 text-brand-500" /> Try the demo account
+                            <button type="button" disabled={busy} onClick={() => run(demo)} className="btn-secondary w-full">
+                                <Sparkles className="h-4 w-4 text-brand-500" /> Try the demo
                             </button>
+                            <p className="text-center text-xs text-slate-500">
+                                Creates a private sandbox with trips, two listings, bookings and messages. It’s deleted after 24 hours.
+                            </p>
                         </>
                     )}
                 </form>
