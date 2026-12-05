@@ -74,7 +74,10 @@ export function WishlistProvider({ children }) {
 }
 
 function SaveDialog({ place, lists, onClose, onSaved }) {
-    const [creating, setCreating] = useState(lists.length === 0);
+    // Until the user picks, follow the lists: they may still be loading when
+    // the dialog opens, and the form shouldn't stick once they arrive.
+    const [choice, setChoice] = useState(null);
+    const creating = choice ?? lists.length === 0;
     const [name, setName] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -107,7 +110,7 @@ function SaveDialog({ place, lists, onClose, onSaved }) {
                         <span className="mt-1 block text-right text-xs text-slate-500">{name.length}/50</span>
                     </label>
                     <div className="mt-4 flex justify-between gap-3">
-                        {lists.length > 0 ? <button type="button" className="btn-ghost" onClick={() => setCreating(false)}>Back</button> : <span />}
+                        {lists.length > 0 ? <button type="button" className="btn-ghost" onClick={() => setChoice(false)}>Back</button> : <span />}
                         <button type="submit" className="btn-primary min-w-[110px]" disabled={busy || !name.trim()}>{busy ? <Spinner /> : "Create"}</button>
                     </div>
                 </form>
@@ -122,7 +125,7 @@ function SaveDialog({ place, lists, onClose, onSaved }) {
                             <span className="block text-xs text-slate-500">{plural(l.count, "saved stay")}</span>
                         </button>
                     ))}
-                    <button onClick={() => setCreating(true)} className="group text-left">
+                    <button onClick={() => setChoice(true)} className="group text-left">
                         <span className="flex aspect-square items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 text-slate-500 transition group-hover:border-slate-900 group-hover:text-slate-900">
                             <Plus className="h-7 w-7" />
                         </span>
