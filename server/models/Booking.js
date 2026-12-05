@@ -9,12 +9,15 @@ const bookingSchema = new mongoose.Schema(
         numberOfGuests: { type: Number, required: true, min: 1 },
         name: { type: String, required: true, trim: true },
         phone: { type: String, required: true, trim: true },
-        // Always computed on the server from the place's nightly price.
+        // Always computed on the server from the place's nightly prices.
+        nightsTotal: { type: Number },
+        cleaningFee: { type: Number, default: 0 },
         price: { type: Number, required: true }
     },
     { timestamps: true }
 );
 
 bookingSchema.index({ place: 1, checkIn: 1, checkOut: 1 });
+bookingSchema.index({ user: 1, checkIn: -1 });
 
 export default mongoose.models.Booking || mongoose.model("Booking", bookingSchema);

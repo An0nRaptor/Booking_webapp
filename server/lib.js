@@ -1,0 +1,53 @@
+import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
+
+export class HttpError extends Error {
+    constructor(status, message) {
+        super(message);
+        this.status = status;
+    }
+}
+
+// Express 4 doesn't forward async errors on its own.
+export const route = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+export const signToken = user =>
+    jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+export function requireAuth(req, _res, next) {
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+    if (!token) return next(new HttpError(401, "Please log in first."));
+    try {
+        req.userId = jwt.verify(token, process.env.JWT_SECRET).sub;
+        next();
+    } catch {
+        next(new HttpError(401, "Your session has expired. Please log in again."));
+    }
+}
+
+export const isId = id => mongoose.isValidObjectId(id);
+export const escapeRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const sameId = (a, b) => String(a?._id ?? a) === String(b?._id ?? b);
+
+export function assertId(id, what = "Item") {
+    if (!isId(id)) throw new HttpError(404, `${what} not found.`);
+}
+
+// Netlify passes the visitor's IP in its own header.
+export const clientIp = req =>
+    req.headers["x-nf-client-connection-ip"] || req.headers["x-forwarded-for"]?.split(",")[0].trim() || req.ip || "local";
+
+// Small in-memory limiter. Serverless instances don't share memory, so this
+// only slows down bursts; it's not a hard guarantee.
+export function rateLimit({ max, windowMs, message }) {
+    const hits = new Map();
+    return (req, _res, next) => {
+        const now = Date.now();
+        const key = clientIp(req);
+        const recent = (hits.get(key) || []).filter(t => now - t < windowMs);
+        if (recent.length >= max) return next(new HttpError(429, message));
+        recent.push(now);
+        hits.set(key, recent);
+        next();
+    };
+}
